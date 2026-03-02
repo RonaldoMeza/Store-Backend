@@ -2,10 +2,12 @@ package com.store.features.products.service;
 
 import com.store.features.categories.entity.Category;
 import com.store.features.categories.repository.CategoryRepository;
-import com.store.features.products.dto.CreateProductRequest;
-import com.store.features.products.dto.UpdateProductRequest;
-import com.store.features.products.dto.ProductDetailResponse;
-import com.store.features.products.dto.ProductResponse;
+import com.store.features.products.dto.AdminProductDetailResponse;
+import com.store.features.products.dto.AdminProductResponse;
+import com.store.features.products.dto.AdminCreateProductRequest;
+import com.store.features.products.dto.AdminUpdateProductRequest;
+import com.store.features.products.dto.PublicProductDetailResponse;
+import com.store.features.products.dto.PublicProductResponse;
 import com.store.features.products.entity.Product;
 import com.store.features.products.repository.ProductRepository;
 import com.store.features.courses.entity.CourseDetails;
@@ -33,7 +35,7 @@ public class ProductService {
     private static final Pattern NONLATIN = Pattern.compile("[^\\w-]");
     private static final Pattern WHITESPACE = Pattern.compile("[\\s]");
 
-    public List<ProductResponse> list(Product.ProductType type, String categorySlug) {
+    public List<AdminProductResponse> listAdmin(Product.ProductType type, String categorySlug) {
         List<Product> products;
         if (categorySlug == null || categorySlug.isBlank()) {
             products = type == null
@@ -45,22 +47,37 @@ public class ProductService {
                     : productRepository.findByTypeAndCategorySlug(type, categorySlug);
         }
 
-        return products.stream().map(ProductResponse::from).toList();
+        return products.stream().map(AdminProductResponse::from).toList();
     }
 
-    public ProductDetailResponse detail(String slug) {
+    public List<PublicProductResponse> listPublic(Product.ProductType type, String categorySlug) {
+        List<Product> products;
+        if (categorySlug == null || categorySlug.isBlank()) {
+            products = type == null
+                    ? productRepository.findByStatus(Product.ProductStatus.PUBLISHED)
+                    : productRepository.findByStatusAndType(Product.ProductStatus.PUBLISHED, type);
+        } else {
+            products = type == null
+                    ? productRepository.findByStatusAndCategorySlug(Product.ProductStatus.PUBLISHED, categorySlug)
+                    : productRepository.findByStatusAndTypeAndCategorySlug(Product.ProductStatus.PUBLISHED, type, categorySlug);
+        }
+
+        return products.stream().map(PublicProductResponse::from).toList();
+    }
+
+    public PublicProductDetailResponse detailPublic(String slug) {
         Product product = productRepository.findDetailBySlugAndStatus(slug, Product.ProductStatus.PUBLISHED)
                 .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Product not found"));
-        return ProductDetailResponse.from(product);
+        return PublicProductDetailResponse.from(product);
     }
 
-    public ProductDetailResponse getAdminProductBySlug(String slug) {
-        Product product = productRepository.findDetailBySlug(slug)
+    public AdminProductDetailResponse getAdminProductById(UUID id) {
+        Product product = productRepository.findDetailById(id)
                 .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Product not found"));
-        return ProductDetailResponse.from(product);
+        return AdminProductDetailResponse.from(product);
     }
 
-    public List<ProductResponse> search(String q, String categorySlug) {
+    public List<PublicProductResponse> searchPublic(String q, String categorySlug) {
         if (q == null || q.isBlank()) {
             throw new ResponseStatusException(BAD_REQUEST, "Missing search query");
         }
@@ -69,10 +86,10 @@ public class ProductService {
                 ? productRepository.searchByStatus(Product.ProductStatus.PUBLISHED, q)
                 : productRepository.searchByStatusAndCategory(Product.ProductStatus.PUBLISHED, categorySlug, q);
 
-        return products.stream().map(ProductResponse::from).toList();
+        return products.stream().map(PublicProductResponse::from).toList();
     }
 
-    public ProductDetailResponse create(CreateProductRequest request) {
+    public AdminProductDetailResponse create(AdminCreateProductRequest request) {
         String slug = toSlug(request.name());
         if (productRepository.findDetailBySlugAndStatus(slug, Product.ProductStatus.PUBLISHED).isPresent()) {
             slug = slug + "-" + System.currentTimeMillis();
@@ -129,7 +146,7 @@ public class ProductService {
             }
         }
 
-        return ProductDetailResponse.from(productRepository.save(product));
+        return AdminProductDetailResponse.from(productRepository.save(product));
     }
 
     private String toSlug(String input) {
@@ -140,11 +157,28 @@ public class ProductService {
     }
 
     // Actualiza producto, categorías y detalles de curso (si corresponde)
-    public ProductDetailResponse update(UUID id, UpdateProductRequest request) {
+    public AdminProductDetailResponse update(UUID id, AdminUpdateProductRequest request) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Product not found"));
 
+        String previousName = product.getName();
         if (request.name() != null) product.setName(request.name());
+        if (request.slug() != null && !request.slug().isBlank()) {
+            String newSlug = request.slug();
+            if (!newSlug.equals(product.getSlug()) &&
+                productRepository.findDetailBySlugAndStatus(newSlug, Product.ProductStatus.PUBLISHED).isPresent()) {
+                newSlug = newSlug + "-" + System.currentTimeMillis();
+            }
+            product.setSlug(newSlug);
+        } else if (request.name() != null && !request.name().equals(previousName)) {
+            String newSlug = toSlug(request.name());
+            if (!newSlug.equals(product.getSlug()) &&
+                productRepository.findDetailBySlugAndStatus(newSlug, Product.ProductStatus.PUBLISHED).isPresent()) {
+                newSlug = newSlug + "-" + System.currentTimeMillis();
+            }
+            product.setSlug(newSlug);
+        }
+        
         if (request.description() != null) product.setDescription(request.description());
         if (request.price() != null) product.setPrice(request.price());
         if (request.currency() != null) product.setCurrency(request.currency());
@@ -215,6 +249,6 @@ public class ProductService {
         }
 
         Product saved = productRepository.save(product);
-        return ProductDetailResponse.from(saved);
+        return AdminProductDetailResponse.from(saved);
     }
 }

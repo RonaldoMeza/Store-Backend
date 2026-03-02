@@ -28,6 +28,14 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
 
         @Query("""
                             select distinct p from Product p
+                            left join fetch p.categories c
+                            left join fetch p.courseDetails cd
+                            where p.id = :id
+                        """)
+        Optional<Product> findDetailById(@Param("id") UUID id);
+
+        @Query("""
+                            select distinct p from Product p
                             join p.categories c
                             where p.status = :status and c.slug = :categorySlug
                         """)

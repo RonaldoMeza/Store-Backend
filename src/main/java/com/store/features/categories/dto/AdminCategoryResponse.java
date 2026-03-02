@@ -5,7 +5,7 @@ import com.store.features.categories.entity.Category;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-public record CategoryResponse(
+public record AdminCategoryResponse(
         UUID id,
         String name,
         String slug,
@@ -14,8 +14,8 @@ public record CategoryResponse(
         LocalDateTime createdAt,
         LocalDateTime updatedAt
 ) {
-    public static CategoryResponse from(Category category) {
-        return new CategoryResponse(
+    public static AdminCategoryResponse from(Category category) {
+        return new AdminCategoryResponse(
                 category.getId(),
                 category.getName(),
                 category.getSlug(),

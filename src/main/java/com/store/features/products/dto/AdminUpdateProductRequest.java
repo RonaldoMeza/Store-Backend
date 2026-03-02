@@ -7,8 +7,9 @@ import java.math.BigDecimal;
 import java.util.Set;
 import java.util.UUID;
 
-public record UpdateProductRequest(
+public record AdminUpdateProductRequest(
         String name,
+        String slug,
         String description,
         BigDecimal price,
         String currency,

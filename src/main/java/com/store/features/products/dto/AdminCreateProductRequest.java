@@ -6,7 +6,7 @@ import java.math.BigDecimal;
 import java.util.Set;
 import java.util.UUID;
 
-public record CreateProductRequest(
+public record AdminCreateProductRequest(
     String name,
     String description,
     BigDecimal price,

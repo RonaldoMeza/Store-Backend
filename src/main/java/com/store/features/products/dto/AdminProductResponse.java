@@ -6,7 +6,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-public record ProductResponse(
+public record AdminProductResponse(
         UUID id,
         String name,
         String slug,
@@ -19,8 +19,8 @@ public record ProductResponse(
         Integer stock,
         LocalDateTime createdAt,
         LocalDateTime updatedAt) {
-    public static ProductResponse from(Product product) {
-        return new ProductResponse(
+    public static AdminProductResponse from(Product product) {
+        return new AdminProductResponse(
                 product.getId(),
                 product.getName(),
                 product.getSlug(),
